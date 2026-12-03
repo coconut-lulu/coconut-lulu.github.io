@@ -1,0 +1,5 @@
+/* Keep the right-side adjustments; left-side labels use their original rules. */
+@media (min-width: 1051px) {
+  .hero-project-tags .tag-four { left: 78%; right: auto; }
+  .hero-project-tags .tag-two { left: 77%; right: auto; }
+}

@@ -1,0 +1,13 @@
+/* Restore the original hollow sans-serif treatment for both characters. */
+#hero-title em.outline {
+  font-family: var(--sans);
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: -.065em;
+  padding-inline: .03em;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1px var(--accent);
+  text-shadow: none;
+}
+#hero-title em.outline::after { display: none; }
