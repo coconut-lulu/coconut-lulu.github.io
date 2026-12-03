@@ -29,6 +29,19 @@
   const videos = [before, after];
   let synchronizing = false;
   let starting = false;
+  let mediaLoaded = false;
+  const prepareVideos = () => {
+    if (mediaLoaded) return;
+    mediaLoaded = true;
+    for (const video of videos) {
+      video.querySelectorAll('source[data-src]').forEach(source => { source.src = source.dataset.src; });
+      video.preload = 'metadata';
+      video.load();
+    }
+  };
+  const proof = document.getElementById('review-project-details');
+  proof?.addEventListener('toggle', () => { if (proof.open) prepareVideos(); });
+  if (proof?.open) prepareVideos();
   const label = running => {
     play.innerHTML = running ? '暂停对照 <span aria-hidden="true">Ⅱ</span>' :
       '对照播放 5 秒 <span aria-hidden="true">▶</span>';
@@ -48,6 +61,7 @@
   };
   const start = async source => {
     if (starting) return;
+    prepareVideos();
     starting = true;
     play.disabled = true;
     try {

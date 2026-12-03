@@ -234,4 +234,5 @@
     adOpener?.focus({preventScroll:true});
     adOpener=null;
   });
+  performance.mark('coco:ui-ready');
 })();

@@ -26,11 +26,32 @@
   <link rel="stylesheet" href="assets/portfolio-projects.css">
   <link rel="stylesheet" href="assets/headline-outline.css">
   <link rel="stylesheet" href="assets/tag-spacing.css">
-  <script defer src="assets/material-review.js"></script>
+  <style>
+    @media (min-width:901px) {
+      .hero-pin .fallback {left:65.5%;right:auto;bottom:4%;height:88%;width:auto;max-width:none;transform:translateX(-50%)}
+    }
+    @media (min-width:901px) and (min-height:780px) {
+      .hero-pin .fallback {height:95%;bottom:1.5%}
+    }
+  </style>
+  <script>
+    // Start the model download early, independently of page setup.
+    if (location.protocol !== 'file:') {
+      const packed = typeof DecompressionStream === 'function';
+      const source = 'assets/portrait-3d.88133f368d.glb' + (packed ? '.gz' : '');
+      window.CocoModelBytes = fetch(source, {priority:'high'}).then(response => {
+        if (!response.ok) throw new Error('Model download failed: ' + response.status);
+        const stream = packed ? response.body.pipeThrough(new DecompressionStream('gzip')) : response.body;
+        return new Response(stream).arrayBuffer();
+      });
+      window.CocoModelBytes.catch(() => {});
+    }
+  </script>
+  <script defer src="assets/site.js?v=2"></script>
+  <script defer src="assets/material-review.js?v=2"></script>
+  <script defer src="assets/portrait-data.v1.js"></script>
   <script defer src="assets/three-runtime.js"></script>
-  <script defer src="assets/portrait-model.js"></script>
-  <script defer src="assets/scene.js"></script>
-  <script defer src="assets/site.js"></script>
+  <script defer src="assets/scene.js?v=2"></script>
 </head>
 <body id="top">
   <a class="skip" href="#experience">跳至经历</a>
@@ -46,7 +67,7 @@
         <div class="ambient" aria-hidden="true"></div>
         <div class="hero-type" aria-hidden="true">MAKE<br>IT MATTER.</div>
         <div class="stage" tabindex="0" aria-label="互动立体人物。拖动或左右滑动可旋转360度，方向键也可旋转，Home回正。">
-          <img class="fallback" src="assets/portrait-still.webp" alt="Coco 的立体人物形象">
+          <img class="fallback" src="assets/portrait-still.webp" alt="Coco 的立体人物形象" fetchpriority="high" decoding="async">
           <canvas aria-hidden="true"></canvas>
         </div>
         <div class="hero-content">
@@ -323,8 +344,8 @@
               <div class="review-demo">
                 <div class="review-demo-toolbar"><button type="button" id="review-demo-play">对照播放 5 秒 <span aria-hidden="true">▶</span></button><p>两侧同步 · 默认静音</p></div>
                 <div class="review-videos">
-                  <figure><figcaption><span>B / 待检片</span><strong>前 2 秒是粉色罐</strong></figcaption><video id="review-before-video" controls playsinline muted preload="metadata" aria-label="试修前的待检片，前两秒出现粉色面霜罐"><source src="assets/review-evidence/cream-before.mp4" type="video/mp4">浏览器不支持播放视频，请下载查看。</video></figure>
-                  <figure><figcaption><span>B / 局部试修预览</span><strong>前 2 秒改为金盖白罐</strong></figcaption><video id="review-after-video" controls playsinline muted preload="metadata" aria-label="试修预览，前两秒借用参考片的金盖白罐画面，后面三秒保留待检片"><source src="assets/review-evidence/cream-after.mp4" type="video/mp4">浏览器不支持播放视频，请下载查看。</video></figure>
+                  <figure><figcaption><span>B / 待检片</span><strong>前 2 秒是粉色罐</strong></figcaption><video id="review-before-video" controls playsinline muted preload="none" aria-label="试修前的待检片，前两秒出现粉色面霜罐"><source data-src="assets/review-evidence/cream-before.mp4" type="video/mp4">浏览器不支持播放视频，请下载查看。</video></figure>
+                  <figure><figcaption><span>B / 局部试修预览</span><strong>前 2 秒改为金盖白罐</strong></figcaption><video id="review-after-video" controls playsinline muted preload="none" aria-label="试修预览，前两秒借用参考片的金盖白罐画面，后面三秒保留待检片"><source data-src="assets/review-evidence/cream-after.mp4" type="video/mp4">浏览器不支持播放视频，请下载查看。</video></figure>
                 </div>
                 <p class="review-demo-status" id="review-demo-status" role="status">点击播放，直接看检查后的处理结果。</p>
               </div>

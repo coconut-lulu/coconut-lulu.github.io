@@ -15,7 +15,7 @@
     pin.dataset.closeup=String(close);
     controls.wander.setAttribute('aria-pressed',String(wandering));
     controls.wander.innerHTML=wandering?'退出漫游 <span>↙</span>':'全景漫游 <span>⤢</span>';
-    document.getElementById('scene-state').textContent=!ready?'此浏览器暂无法显示 3D':orbit?'环绕中 · 拖动可接管':'拖动人物，换个角度看看我';
+    document.getElementById('scene-state').textContent=!ready?(pin.dataset.renderer==='loading'?'正在准备 3D 场景':'此浏览器暂无法显示 3D'):orbit?'环绕中 · 拖动可接管':'拖动人物，换个角度看看我';
   }
   function applyMask(material,data,texture,cut){
     material.customProgramCacheKey=()=>`liwen-socket-${cut}`;
@@ -90,7 +90,16 @@
     scene.add(particles);
   }
   async function init(){
-    if(!T||!window.CocoModel?.glb)throw new Error('Missing model');
+    if(!T)throw new Error('Missing 3D runtime');
+    // Local file previews keep their existing embedded-model path.
+    if(location.protocol==='file:'&&!window.CocoModel?.glb){
+      await new Promise((resolve,reject)=>{
+        const script=document.createElement('script');script.src='assets/portrait-model.js';
+        script.onload=resolve;script.onerror=()=>reject(new Error('Missing local model'));document.head.append(script);
+      });
+    }
+    const data=window.CocoModel;
+    if(!data?.eyes?.length)throw new Error('Missing eye data');
     renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
     renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=1.06;
     scene=new T.Scene();camera=new T.PerspectiveCamera(31,1,.04,40);
@@ -99,10 +108,13 @@
     for(const [color,power,at] of [[0xfff5eb,2.15,[-3,4,5]],[0xe7f0d9,.9,[4,1,2]],[0xd5eaa5,1.9,[2,3,-4]],[0xf2f2ef,.6,[-3,1,-3]]]){
       const light=new T.DirectionalLight(color,power);light.position.set(...at);scene.add(light);
     }
-    const data=window.CocoModel;
-    const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(data.glb):Uint8Array.from(atob(data.glb),c=>c.charCodeAt(0));
+    const modelBytes=data.glb?
+      Promise.resolve((Uint8Array.fromBase64?Uint8Array.fromBase64(data.glb):Uint8Array.from(atob(data.glb),c=>c.charCodeAt(0))).buffer):
+      window.CocoModelBytes;
+    if(!modelBytes)throw new Error('Missing model download');
     const loader=new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder),textures=new T.TextureLoader();
-    const [loaded,masks]=await Promise.all([loader.parseAsync(bytes.buffer,''),Promise.all(data.eyes.map(d=>textures.loadAsync(d.aperture)))]);
+    const [loaded,masks]=await Promise.all([modelBytes.then(bytes=>loader.parseAsync(bytes,'')),Promise.all(data.eyes.map(d=>textures.loadAsync(d.aperture)))]);
+    performance.mark('coco:model-parsed');
     body=loaded.scene;scene.add(body);body.updateMatrixWorld(true);rootInverse.copy(body.matrixWorld).invert();
     eyes=data.eyes.map((d,i)=>setupEye(d,masks[i])).filter(Boolean);
     body.traverse(o=>{
@@ -115,7 +127,7 @@
     });
     bounds=new T.Box3().setFromObject(body);environment();
     if(renderer.compileAsync)await renderer.compileAsync(scene,camera);
-    pin.dataset.renderer='webgl';ready=true;Object.values(controls).forEach(b=>b.disabled=false);labels();request();
+    ready=true;Object.values(controls).forEach(b=>b.disabled=false);labels();request();
   }
   function render(now){
     raf=0;if(!ready||!visible||document.hidden||document.getElementById('lab-dialog')?.open)return;
@@ -155,6 +167,7 @@
       particles.geometry.attributes.position.needsUpdate=true;
     }
     renderer.render(scene,camera);
+    if(pin.dataset.renderer!=='webgl'){pin.dataset.renderer='webgl';performance.mark('coco:3d-ready');}
     pin.dataset.angle=(yaw*180/Math.PI).toFixed(1);
     pin.dataset.eyeOffsets=eyes.map(e=>`${e.x.toFixed(4)},${e.y.toFixed(4)}`).join(';');
     if(!reduced.matches||Math.abs(targetYaw+chapterYaw-yaw)+Math.abs(targetPitch-pitch)+Math.abs((close?1:0)-crop)+Math.abs((wandering?1:0)-roam)>.001)request();
