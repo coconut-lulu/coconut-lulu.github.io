@@ -1,13 +1,13 @@
 'use strict';
 (() => {
   // Set this only after a permanent public deployment is verified.
-  const onlineEntry = '';
+  const onlineEntry = 'https://profound-kheer-c5028b.netlify.app/review/?from=portfolio';
   const localEntry = 'http://127.0.0.1:4290/?from=portfolio';
   const local = location.protocol === 'file:' ||
     ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
   const mounted = /^https?:$/.test(location.protocol) && location.pathname.startsWith('/portfolio/');
-  const destination = mounted ? new URL('/?from=portfolio', location.origin).href :
-    local ? localEntry : onlineEntry;
+  const destination = onlineEntry || (mounted ? new URL('/?from=portfolio', location.origin).href :
+    local ? localEntry : '');
   document.querySelectorAll('[data-review-link]').forEach(link => {
     if (destination) {
       link.href = destination;
