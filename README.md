@@ -16,7 +16,7 @@ GitHub Pages 从 `main` 分支根目录发布，首页文件为 `index.html`，H
 
 修改 `index.html` 和 `assets` 中的对应文件后，提交并推送到 `main`，GitHub Pages 会自动发布。保留 `robots.txt`、`sitemap.xml` 和 `.nojekyll`。
 
-AI 工具入口独立于静态主页。素材验收台当前尚未配置公网服务入口；飞书原文按原文权限访问。
+AI 工具入口独立于静态主页。素材验收台：https://profound-kheer-c5028b.netlify.app/review/ ，无需登录即可上传参考片与待检片，用方舟视频理解模型检查画面、定位问题，并在复核通过后试修。每条视频限 90 秒 / 80 MB，每访客每天 3 次 AI 调用（含试修复核）；结果在 1 小时后过期，也可主动清除。飞书原文按原文权限访问。
 
 ## 3D 加载
 
