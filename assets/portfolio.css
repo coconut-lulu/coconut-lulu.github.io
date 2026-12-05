@@ -6,7 +6,7 @@
 .hero-content h1 em{color:var(--accent);font-style:normal}
 .hero-content h1 .dot{margin-left:.045em}
 .hero-type{left:31%;top:21%;font-size:clamp(120px,19.5vw,316px)}
-.hero-description{margin-top:25px;width:min(100%,490px);font-size:clamp(14px,1.2vw,18px);line-height:1.8}
+.hero-description{margin-top:25px;width:min(100%,560px);font-size:clamp(14px,1.2vw,18px);line-height:1.8}
 .hero-description strong,.hero-description>span{display:block}
 .hero-description strong{font-size:1.06em;color:var(--light);margin-bottom:3px}
 .hero-actions{margin-top:25px}
