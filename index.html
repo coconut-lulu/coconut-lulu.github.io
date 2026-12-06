@@ -20,7 +20,7 @@
   {"@context":"https://schema.org","@type":"ProfilePage","url":"https://coconut-lulu.github.io/","name":"李玟 · Coco — 把 AI 做成有用的产品","mainEntity":{"@type":"Person","name":"李玟","alternateName":"Coco","url":"https://coconut-lulu.github.io/"}}
   </script>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/site.css?v=4">
   <link rel="stylesheet" href="assets/portfolio.css">
   <link rel="stylesheet" href="assets/material-review.css">
   <link rel="stylesheet" href="assets/portfolio-projects.css">
@@ -34,24 +34,13 @@
       .hero-pin .fallback {height:95%;bottom:1.5%}
     }
   </style>
-  <script>
-    // Start the model download early, independently of page setup.
-    if (location.protocol !== 'file:') {
-      const packed = typeof DecompressionStream === 'function';
-      const source = 'assets/portrait-3d.88133f368d.glb' + (packed ? '.gz' : '');
-      window.CocoModelBytes = fetch(source, {priority:'high'}).then(response => {
-        if (!response.ok) throw new Error('Model download failed: ' + response.status);
-        const stream = packed ? response.body.pipeThrough(new DecompressionStream('gzip')) : response.body;
-        return new Response(stream).arrayBuffer();
-      });
-      window.CocoModelBytes.catch(() => {});
-    }
-  </script>
+  <link rel="preload" href="assets/three-runtime.3639f046c8.js" as="script" fetchpriority="high">
+  <script src="assets/portrait-loader.v3.js" fetchpriority="high"></script>
+  <script defer src="assets/portrait-data.v1.js"></script>
+  <script defer src="assets/three-runtime.3639f046c8.js" fetchpriority="high"></script>
+  <script defer src="assets/scene.js?v=3" fetchpriority="high"></script>
   <script defer src="assets/site.js?v=2"></script>
   <script defer src="assets/material-review.js?v=3"></script>
-  <script defer src="assets/portrait-data.v1.js"></script>
-  <script defer src="assets/three-runtime.js"></script>
-  <script defer src="assets/scene.js?v=2"></script>
 </head>
 <body id="top">
   <a class="skip" href="#experience">跳至经历</a>
