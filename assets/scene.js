@@ -173,7 +173,10 @@
       window.CocoModelBytes;
     if(!modelBytes)throw new Error('Missing model download');
     const loader=new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder),textures=new T.TextureLoader();
-    const [loaded,masks]=await Promise.all([modelBytes.then(bytes=>loader.parseAsync(bytes,'')),Promise.all(data.eyes.map(d=>textures.loadAsync(d.aperture)))]);
+    const [loaded,masks]=await Promise.all([modelBytes.then(bytes=>{
+      window.CocoPortraitStatus?.set('prepare');
+      return loader.parseAsync(bytes,'');
+    }),Promise.all(data.eyes.map(d=>textures.loadAsync(d.aperture)))]);
     performance.mark('coco:model-parsed');
     body=loaded.scene;scene.add(body);body.updateMatrixWorld(true);rootInverse.copy(body.matrixWorld).invert();
     eyes=prepare(body,data,masks);
@@ -223,7 +226,10 @@
       particles.geometry.attributes.position.needsUpdate=true;
     }
     renderer.render(scene,camera);
-    if(pin.dataset.renderer!=='webgl'){pin.dataset.renderer='webgl';performance.mark('coco:3d-ready');}
+    if(pin.dataset.renderer!=='webgl'){
+      pin.dataset.renderer='webgl';performance.mark('coco:3d-ready');
+      window.CocoPortraitStatus?.set('ready');
+    }
     if(!upgradeStarted){
       upgradeStarted=true;
       setTimeout(enhancePortrait,0);
@@ -280,7 +286,7 @@
   const labDialog=document.getElementById('lab-dialog');
   if(labDialog)new MutationObserver(request).observe(labDialog,{attributes:true,attributeFilter:['open']});
   reduced.addEventListener('change',()=>{if(reduced.matches)orbit=false;labels();request();});
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;pin.dataset.renderer='still';Object.values(controls).forEach(b=>b.disabled=true);labels();});
-  canvas.addEventListener('webglcontextrestored',()=>{ready=true;resize=true;pin.dataset.renderer='webgl';Object.values(controls).forEach(b=>b.disabled=false);labels();request();});
-  init().catch(error=>{console.warn('3D scene:',error.message);pin.dataset.renderer='still';ready=false;labels();});
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;pin.dataset.renderer='still';Object.values(controls).forEach(b=>b.disabled=true);window.CocoPortraitStatus?.set('error');labels();});
+  canvas.addEventListener('webglcontextrestored',()=>{ready=true;resize=true;pin.dataset.renderer='loading';Object.values(controls).forEach(b=>b.disabled=false);window.CocoPortraitStatus?.set('prepare',{recover:true});labels();request();});
+  init().catch(error=>{console.warn('3D scene:',error.message);pin.dataset.renderer='still';ready=false;Object.values(controls).forEach(b=>b.disabled=true);window.CocoPortraitStatus?.set('error');labels();});
 })();
