@@ -6,7 +6,8 @@
   const controls = Object.fromEntries(['orbit','closeup','scene-reset','wander'].map(id=>[id,document.getElementById(id)]));
   let renderer,scene,camera,body,bounds,particles,particleBase,ringGroup,focus,eyeEuler,ray,origin,point,rootInverse;
   let ready=false,visible=true,raf=0,prev=0,resize=true,pointer=null,drag=null,eyes=[],yaw=.34,targetYaw=0,pitch=.015,targetPitch=.015,crop=0,roam=0,progress=0;
-  let orbit=false,close=false,wandering=false,elapsed=0;
+  let orbit=false,close=false,wandering=false,elapsed=0,upgradeStarted=false,enhancePortrait;
+  const decodeBase64=value=>(Uint8Array.fromBase64?Uint8Array.fromBase64(value):Uint8Array.from(atob(value),c=>c.charCodeAt(0))).buffer;
   function request(){if(!raf&&ready&&visible&&!document.hidden)raf=requestAnimationFrame(render);}
   function labels(){
     controls.orbit.disabled=!ready||reduced.matches;
@@ -35,12 +36,64 @@
         if(${cut?'!inSocket || vCocoPosition.z < .255':'inSocket'}) discard;`);
     };
   }
-  function setupEye(data,mask){
-    const eye=body.getObjectByName(`Eye_${data.side}`);if(!eye?.isMesh)return null;
-    const pivot=new T.Group();pivot.position.set(...data.center);body.add(pivot);pivot.attach(eye);
+  function setupEye(root,data,mask){
+    const eye=root.getObjectByName(`Eye_${data.side}`);if(!eye?.isMesh)return null;
+    const pivot=new T.Group();pivot.position.set(...data.center);root.add(pivot);pivot.attach(eye);
     const m=new T.MeshBasicMaterial({map:eye.material.map,toneMapped:false});applyMask(m,data,mask,true);eye.material=m;
-    body.traverse(o=>{if(o.isMesh&&o.material.name===`Socket_${data.side}`)applyMask(o.material,data,mask,false);});
+    root.traverse(o=>{if(o.isMesh&&o.material.name===`Socket_${data.side}`)applyMask(o.material,data,mask,false);});
     return {pivot,data,boundary:data.boundary.map(p=>[p[0]-data.neutral[0],p[1]-data.neutral[1]]),x:0,y:0};
+  }
+  function prepare(root,data,masks){
+    const modelEyes=data.eyes.map((d,i)=>setupEye(root,d,masks[i])).filter(Boolean);
+    root.traverse(o=>{
+      if(!o.isMesh)return;
+      const materials=Array.isArray(o.material)?o.material:[o.material];
+      for(const m of materials){
+        if(m.name.startsWith('Sticker_')){m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-2;m.alphaToCoverage=true;}
+        for(const key of ['map','normalMap','roughnessMap','metalnessMap'])if(m[key])m[key].anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+      }
+    });
+    return modelEyes;
+  }
+  function disposeModel(root){
+    const geometries=new Set(),materials=new Set(),textures=new Set();
+    root.traverse(o=>{
+      if(!o.isMesh)return;
+      geometries.add(o.geometry);
+      for(const m of Array.isArray(o.material)?o.material:[o.material]){
+        materials.add(m);
+        for(const value of Object.values(m))if(value?.isTexture)textures.add(value);
+      }
+    });
+    geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());
+  }
+  async function enhance(loader,data,masks){
+    if(!window.CocoPortrait?.loadDetail||window.CocoPortrait.tier==='detail')return;
+    let candidate;
+    try{
+      const bytes=await window.CocoPortrait.loadDetail();
+      if(!bytes)return;
+      candidate=(await loader.parseAsync(bytes,'')).scene;
+      const nextEyes=prepare(candidate,data,masks);
+      if(renderer.compileAsync)await renderer.compileAsync(candidate,camera,scene);
+      // Upload new textures over separate frames so dragging stays responsive.
+      const textures=new Set();
+      candidate.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])for(const value of Object.values(m))if(value?.isTexture)textures.add(value);});
+      for(const texture of textures){renderer.initTexture(texture);await new Promise(resolve=>setTimeout(resolve,0));}
+      for(let i=0;i<nextEyes.length;i++){
+        const previous=eyes[i];if(!previous)continue;
+        nextEyes[i].x=previous.x;nextEyes[i].y=previous.y;nextEyes[i].pivot.quaternion.copy(previous.pivot.quaternion);
+      }
+      const previous=body;
+      candidate.position.copy(previous.position);candidate.quaternion.copy(previous.quaternion);
+      scene.remove(previous);body=candidate;scene.add(body);eyes=nextEyes;
+      window.CocoPortrait.tier='detail';pin.dataset.modelTier='detail';
+      performance.mark('coco:3d-detail');request();
+      setTimeout(()=>disposeModel(previous),0);
+    }catch(error){
+      if(candidate)disposeModel(candidate);
+      console.warn('3D detail:',error.message);
+    }
   }
   function constrain(x,y,boundary){
     if(Math.hypot(x,y)<1e-7)return [x,y];
@@ -100,6 +153,13 @@
     }
     const data=window.CocoModel;
     if(!data?.eyes?.length)throw new Error('Missing eye data');
+    if(location.protocol==='file:'&&data.detailScript){
+      window.CocoPortrait={tier:'fast',loadDetail:()=>new Promise((resolve,reject)=>{
+        const script=document.createElement('script');script.src=data.detailScript;
+        script.onload=()=>{const bytes=decodeBase64(window.CocoDetailGLB);delete window.CocoDetailGLB;script.remove();resolve(bytes);};
+        script.onerror=()=>reject(new Error('Missing local detail model'));document.head.append(script);
+      })};
+    }
     renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
     renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=1.06;
     scene=new T.Scene();camera=new T.PerspectiveCamera(31,1,.04,40);
@@ -109,24 +169,18 @@
       const light=new T.DirectionalLight(color,power);light.position.set(...at);scene.add(light);
     }
     const modelBytes=data.glb?
-      Promise.resolve((Uint8Array.fromBase64?Uint8Array.fromBase64(data.glb):Uint8Array.from(atob(data.glb),c=>c.charCodeAt(0))).buffer):
+      Promise.resolve(decodeBase64(data.glb)):
       window.CocoModelBytes;
     if(!modelBytes)throw new Error('Missing model download');
     const loader=new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder),textures=new T.TextureLoader();
     const [loaded,masks]=await Promise.all([modelBytes.then(bytes=>loader.parseAsync(bytes,'')),Promise.all(data.eyes.map(d=>textures.loadAsync(d.aperture)))]);
     performance.mark('coco:model-parsed');
     body=loaded.scene;scene.add(body);body.updateMatrixWorld(true);rootInverse.copy(body.matrixWorld).invert();
-    eyes=data.eyes.map((d,i)=>setupEye(d,masks[i])).filter(Boolean);
-    body.traverse(o=>{
-      if(!o.isMesh)return;
-      const materials=Array.isArray(o.material)?o.material:[o.material];
-      for(const m of materials){
-        if(m.name.startsWith('Sticker_')){m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-2;m.alphaToCoverage=true;}
-        for(const key of ['map','normalMap','roughnessMap','metalnessMap'])if(m[key])m[key].anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-      }
-    });
-    bounds=new T.Box3().setFromObject(body);environment();
+    eyes=prepare(body,data,masks);
+    bounds=new T.Box3().setFromObject(body);
     if(renderer.compileAsync)await renderer.compileAsync(scene,camera);
+    enhancePortrait=()=>enhance(loader,data,masks);
+    pin.dataset.modelTier=window.CocoPortrait?.tier||'fast';
     ready=true;Object.values(controls).forEach(b=>b.disabled=false);labels();request();
   }
   function render(now){
@@ -159,7 +213,9 @@
     camera.projectionMatrix.elements[8]=-(mobile?.42:.31)*(1-roam);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();camera.updateMatrixWorld(true);
     track(dt,rect);
-    ringGroup.visible=wandering;particles.visible=wandering;
+    if(wandering&&!ringGroup)environment();
+    if(ringGroup)ringGroup.visible=wandering;
+    if(particles)particles.visible=wandering;
     if(!reduced.matches&&wandering){
       ringGroup.rotation.z=Math.sin(elapsed*.13)*.07;ringGroup.rotation.y=Math.sin(elapsed*.18)*.055;
       const a=particles.geometry.attributes.position.array,px=pointer?(pointer.x/innerWidth-.5)*.10:0,py=pointer?(.5-pointer.y/innerHeight)*.10:0;
@@ -168,6 +224,10 @@
     }
     renderer.render(scene,camera);
     if(pin.dataset.renderer!=='webgl'){pin.dataset.renderer='webgl';performance.mark('coco:3d-ready');}
+    if(!upgradeStarted){
+      upgradeStarted=true;
+      setTimeout(enhancePortrait,0);
+    }
     pin.dataset.angle=(yaw*180/Math.PI).toFixed(1);
     pin.dataset.eyeOffsets=eyes.map(e=>`${e.x.toFixed(4)},${e.y.toFixed(4)}`).join(';');
     if(!reduced.matches||Math.abs(targetYaw+chapterYaw-yaw)+Math.abs(targetPitch-pitch)+Math.abs((close?1:0)-crop)+Math.abs((wandering?1:0)-roam)>.001)request();
