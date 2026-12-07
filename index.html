@@ -160,6 +160,7 @@ window.CocoModel={"eyes":[{"side":"Left","maskU":[6.76580852730122,0,0,1.4250957
   <link rel="stylesheet" href="assets/portfolio.css">
   <link rel="stylesheet" href="assets/material-review.css">
   <link rel="stylesheet" href="assets/portfolio-projects.css">
+  <link rel="stylesheet" href="assets/director-showcase.css">
   <link rel="stylesheet" href="assets/headline-outline.css">
   <link rel="stylesheet" href="assets/tag-spacing.css">
   <style>
@@ -203,6 +204,7 @@ window.CocoModel={"eyes":[{"side":"Left","maskU":[6.76580852730122,0,0,1.4250957
   <script defer src="assets/scene.js?v=4" fetchpriority="high" onerror="window.CocoPortraitStatus?.set('error')"></script>
   <script defer src="assets/site.js?v=2"></script>
   <script defer src="assets/material-review.js?v=3"></script>
+  <script defer src="assets/director-showcase.js"></script>
 </head>
 <body id="top">
   <a class="skip" href="#experience">跳至经历</a>
@@ -473,7 +475,7 @@ window.CocoModel={"eyes":[{"side":"Left","maskU":[6.76580852730122,0,0,1.4250957
               <div><strong>爆款复刻</strong><span>拆拍法 → 换商品 → 剪辑导出</span></div>
             </div>
             <p class="project-note">Agent 辅助导演稿与参考拆解，支持锁镜、单镜返工和剪辑导出。</p>
-            <div class="project-actions"><a class="project-open" data-creation-link href="https://profound-kheer-c5028b.netlify.app" target="_blank" rel="noopener noreferrer">打开创作工作台 <span aria-hidden="true">↗</span></a></div>
+            <div class="project-actions"><a class="project-open" data-creation-link href="https://profound-kheer-c5028b.netlify.app" target="_blank" rel="noopener noreferrer">打开创作工作台 <span aria-hidden="true">↗</span></a><a class="project-secondary" href="#director-showcase">观看演示 <span aria-hidden="true">↓</span></a></div>
           </article>
           <article class="lab-project" id="lab-review" aria-labelledby="review-title">
             <div class="project-kicker"><span>02 / 视频验收 AGENT</span><span class="project-stage">交付环节</span></div>
@@ -484,6 +486,38 @@ window.CocoModel={"eyes":[{"side":"Left","maskU":[6.76580852730122,0,0,1.4250957
             <div class="project-actions"><a class="project-open project-open--secondary" data-review-link href="https://profound-kheer-c5028b.netlify.app/review/?from=portfolio">打开素材验收台 <span aria-hidden="true">↗</span></a><a class="project-secondary" href="#review-proof" data-expand-practice="review-project-details">查看实测 <span aria-hidden="true">↓</span></a></div>
           </article>
         </div>
+        <section class="director-showcase" id="director-showcase" aria-labelledby="director-showcase-title">
+          <div class="director-showcase-head"><h3 id="director-showcase-title">小店导演 · 演示与项目材料</h3><p>看完整操作，了解产品与开发过程。</p></div>
+          <div class="director-showcase-grid">
+            <figure class="director-demo">
+              <div class="director-video-frame">
+                <video id="director-demo-video" data-src="assets/director-materials/demo-no-intro.mp4?v=workbench-3" poster="assets/director-materials/demo-poster.jpg" preload="none" playsinline tabindex="0" aria-label="小店导演完整操作演示，5分14秒"></video>
+                <button class="director-play" data-director-play type="button" aria-label="播放小店导演完整演示">
+                  <span class="director-play-icon" aria-hidden="true">▶</span><span data-director-play-label>播放完整演示 · 05:14</span>
+                </button>
+              </div>
+              <figcaption><strong>创意成片 / 爆款复刻</strong><a href="assets/director-materials/demo-no-intro.mp4?v=workbench-3" target="_blank" rel="noopener">单独打开视频 ↗</a></figcaption>
+              <p class="director-video-status" id="director-video-status" role="status" aria-live="polite" hidden></p>
+              <noscript><p class="director-video-status"><a href="assets/director-materials/demo-no-intro.mp4?v=workbench-3">点击观看完整演示视频 ↗</a></p></noscript>
+            </figure>
+            <div class="director-documents" aria-label="小店导演完整项目文档">
+              <article class="director-document">
+                <a class="director-document-read" href="assets/director-materials/product-guide/product-guide.html" target="_blank" rel="noopener">
+                  <img src="assets/director-materials/product-guide-preview.jpg" alt="作品说明中的原文图表" width="90" height="65" loading="lazy" decoding="async">
+                  <span><strong>作品说明</strong><small>产品设计、制作流程与能力说明</small></span><span aria-hidden="true">↗</span>
+                </a>
+                <a class="director-document-download" href="assets/director-materials/product-guide/小店导演_说明文档.docx" download>下载原版 Word</a>
+              </article>
+              <article class="director-document">
+                <a class="director-document-read" href="assets/director-materials/vibe-coding/vibe-coding.html" target="_blank" rel="noopener">
+                  <img src="assets/director-materials/vibe-coding-preview.jpg" alt="Vibe Coding记录中的原始开发截图" width="90" height="65" loading="lazy" decoding="async">
+                  <span><strong>Vibe Coding 记录</strong><small>需求、Prompt 与迭代过程</small></span><span aria-hidden="true">↗</span>
+                </a>
+                <a class="director-document-download" href="assets/director-materials/vibe-coding/Vibe_Coding记录.docx" download>下载原版 Word</a>
+              </article>
+            </div>
+          </div>
+        </section>
         <p class="review-caption" id="review-availability" role="status" hidden></p>
 
         <details class="project-proof" id="review-project-details">
